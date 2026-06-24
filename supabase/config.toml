@@ -1,0 +1,10 @@
+project_id = "qyhautnrocfnnupwasjg"
+
+[functions.todos]
+verify_jwt = true
+
+[functions.admin-task]
+verify_jwt = false
+
+[functions.public-data]
+verify_jwt = false

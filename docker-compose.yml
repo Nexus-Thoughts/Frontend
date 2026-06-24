@@ -1,0 +1,97 @@
+version: '3.8'
+
+services:
+  # Database Service
+  postgres:
+    image: postgres:15-alpine
+    container_name: autodeploy-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: autodeploy
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Message Broker & Logs Streamer
+  redis:
+    image: redis:7-alpine
+    container_name: autodeploy-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Web Application API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: autodeploy-backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/autodeploy
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: super-secret-jwt-key-change-in-production
+      ENCRYPTION_KEY: "8V3sC7sV0JmP2_hOQG4_Jz77Q9m5S1eO3dF7bH5vM0o=" # Pre-set static Fernet key
+      UPLOAD_DIR: /app/workspace/uploads
+      PROJECTS_DIR: /app/workspace/projects
+    volumes:
+      # Share project staging folder with Celery worker container
+      - workspace_data:/app/workspace
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Celery Asynchronous Job Worker
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: autodeploy-celery
+    command: celery -A backend.workers.celery_worker.celery_app worker --loglevel=info
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/autodeploy
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: super-secret-jwt-key-change-in-production
+      ENCRYPTION_KEY: "8V3sC7sV0JmP2_hOQG4_Jz77Q9m5S1eO3dF7bH5vM0o="
+      UPLOAD_DIR: /app/workspace/uploads
+      PROJECTS_DIR: /app/workspace/projects
+    volumes:
+      # Access same project folder as backend API
+      - workspace_data:/app/workspace
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Nginx served SPA Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: autodeploy-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  workspace_data:

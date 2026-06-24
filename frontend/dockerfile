@@ -1,0 +1,37 @@
+# --- Stage 1: Build React App ---
+FROM node:20-alpine AS build
+
+WORKDIR /app
+
+# Copy dependency manifests
+COPY package*.json /app/
+
+# Install dependencies
+RUN npm ci
+
+# Copy frontend source files
+COPY . /app/
+
+# Build production bundles
+RUN npm run build
+
+# --- Stage 2: Serve using Nginx ---
+FROM nginx:stable-alpine
+
+# Copy built assets from Stage 1
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Copy nginx config template (uses envsubst variables)
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+
+# Railway dynamically assigns PORT; default to 80 for local Docker
+ENV PORT=80
+ENV BACKEND_URL=http://localhost:8000
+
+# Expose port (Railway overrides this via PORT env var)
+EXPOSE ${PORT}
+
+# nginx:stable-alpine's default entrypoint already runs envsubst on
+# /etc/nginx/templates/*.template and outputs to /etc/nginx/conf.d/
+# So we just need to start nginx normally
+CMD ["nginx", "-g", "daemon off;"]
