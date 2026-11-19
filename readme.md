@@ -1,6 +1,6 @@
-# VeloDeploy: Auto Deployment Platform
+# FORGE: Deployment Automation Platform
 
-VeloDeploy is a production-grade, full-stack Auto Deployment Platform that automatically takes source code (from local folders or uploaded ZIP files), pushes it to a new private GitHub repository, deploys it to Vercel, streams deployment logs in real time via WebSockets, and manages deployment history.
+FORGE is a full-stack deployment automation platform that automatically takes source code (from local folders or uploaded ZIP files), pushes it to a new private GitHub repository, deploys it to Vercel, streams deployment logs in real time via WebSockets, and manages deployment history.
 
 It replicates the core developer experience of platforms like Vercel and Railway.
 

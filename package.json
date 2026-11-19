@@ -1,5 +1,5 @@
 {
-  "name": "velo-deployer-root",
+  "name": "forge-root",
   "private": true,
   "dependencies": {
     "@supabase/server": "^0.1.1"
